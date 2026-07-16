@@ -20,6 +20,15 @@ class IclockController extends \Illuminate\Routing\Controller
             'option' => $request->input('option') ?? $request->input('options'),
         ], $request->ip());
 
+        if (app()->environment(['local', 'development']) && config('app.debug')) {
+            Log::info('Handshake received', [
+                'sn' => $sn,
+                'query' => $request->query(),
+                'body' => $request->getContent(),
+                'option' => $request->input('option') ?? $request->input('options'),
+            ]);
+        }
+
         $r = "GET OPTION FROM: {$sn}\r\n" .
             "Stamp=9999\r\n" .
             "OpStamp=" . time() . "\r\n" .
@@ -43,12 +52,14 @@ class IclockController extends \Illuminate\Routing\Controller
         $table = strtoupper((string) $request->query('table'));
         $body = trim($request->getContent());
 
-        Log::info('Receive Records', [
-            'sn' => $sn,
-            'table' => $table,
-            'query' => $request->query(),
-            'body' => $body,
-        ]);
+        if (app()->environment(['local', 'development']) && config('app.debug')) {
+            Log::info('Receive Records', [
+                'sn' => $sn,
+                'table' => $table,
+                'query' => $request->query(),
+                'body' => $body,
+            ]);
+        }
 
         $zkRecordService->markDeviceOnline($sn, [
             'table' => $table,
@@ -109,14 +120,15 @@ class IclockController extends \Illuminate\Routing\Controller
     public function deviceCmd(Request $request)
     {
         $body = trim($request->getContent());
-
-        Log::info('ZKTeco devicecmd called', [
-            'method' => $request->method(),
-            'url' => $request->fullUrl(),
-            'query' => $request->query(),
-            'body' => $body,
-            'all' => $request->all(),
-        ]);
+        if (app()->environment(['local', 'development']) && config('app.debug')) {
+            Log::info('ZKTeco devicecmd called', [
+                'method' => $request->method(),
+                'url' => $request->fullUrl(),
+                'query' => $request->query(),
+                'body' => $body,
+                'all' => $request->all(),
+            ]);
+        }   
 
         parse_str($body, $data);
 
@@ -130,10 +142,12 @@ class IclockController extends \Illuminate\Routing\Controller
         $command = ZkCommand::find($commandId);
 
         if (! $command) {
-            Log::warning('ZKTeco command result received but command not found', [
-                'command_id' => $commandId,
-                'body' => $body,
-            ]);
+            if (app()->environment(['local', 'development']) && config('app.debug')) {
+                Log::warning('ZKTeco command result received but command not found', [
+                    'command_id' => $commandId,
+                    'body' => $body,
+                ]);
+            }
 
             return response("OK\r\n", 200)
                 ->header('Content-Type', 'text/plain');
@@ -168,6 +182,7 @@ class IclockController extends \Illuminate\Routing\Controller
         return response("OK\r\n", 200)
             ->header('Content-Type', 'text/plain');
     }
+
 
     private function storeAttendanceLines(string $body, string $sn, ZkRecordService $zkRecordService): void
     {
@@ -221,10 +236,12 @@ class IclockController extends \Illuminate\Routing\Controller
             $pin = $data['PIN'] ?? $data['Pin'] ?? null;
 
             if ($pin === null || $pin === '') {
-                Log::warning('Invalid USER skipped', [
-                    'line' => $line,
-                    'parsed' => $data,
-                ]);
+                if (app()->environment(['local', 'development']) && config('app.debug')) {
+                    Log::warning('Invalid USER skipped', [
+                        'line' => $line,
+                        'parsed' => $data,
+                    ]);
+                }
                 continue;
             }
 
@@ -254,11 +271,13 @@ class IclockController extends \Illuminate\Routing\Controller
 
             foreach (['Pin', 'Type', 'Index', 'Tmp'] as $key) {
                 if (! array_key_exists($key, $data) || $data[$key] === '') {
-                    Log::warning('Invalid BIODATA skipped', [
-                        'missing' => $key,
-                        'line' => $line,
-                        'parsed' => $data,
-                    ]);
+                    if (app()->environment(['local', 'development']) && config('app.debug')) {
+                        Log::warning('Invalid BIODATA skipped', [
+                            'missing' => $key,
+                            'line' => $line,
+                            'parsed' => $data,
+                        ]);
+                    }
                     continue 2;
                 }
             }
