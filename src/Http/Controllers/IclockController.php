@@ -63,6 +63,10 @@ class IclockController extends \Illuminate\Routing\Controller
             ]);
         }
 
+        if (trim($sn) === '') {
+            return response("ERROR: SN is required\r\n", 400)->header('Content-Type', 'text/plain');
+        }
+
         $zkRecordService->markDeviceOnline($sn, [
             'table' => $table,
             'query' => $request->query(),
@@ -308,13 +312,13 @@ class IclockController extends \Illuminate\Routing\Controller
                     $data[$key] === '' ||
                     (in_array($key, ['Type', 'Index'], true) && ! is_numeric($data[$key]))
                 ) {
-                    if (app()->environment(['local', 'development']) && config('app.debug')) {
-                        Log::warning('Invalid BIODATA skipped', [
-                            'invalid' => $key,
-                            'line' => $line,
-                            'parsed' => $data,
-                        ]);
-                    }
+                    // The line itself is left out because it holds the biometric template.
+                    Log::warning('Invalid BIODATA line skipped', [
+                        'sn' => $sn,
+                        'pin' => $data['Pin'] ?? null,
+                        'invalid' => $key,
+                    ]);
+
                     continue 2;
                 }
             }

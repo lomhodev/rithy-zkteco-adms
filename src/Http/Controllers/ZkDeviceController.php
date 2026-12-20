@@ -20,6 +20,10 @@ class ZkDeviceController extends \Illuminate\Routing\Controller
 
     public function syncUsers(ZkDevice $device): RedirectResponse
     {
+        if ($device->hasWaitingCommand('DATA QUERY USERINFO')) {
+            return back()->with('success', 'User sync is already queued.');
+        }
+
         ZkCommand::create([
             'device_sn' => $device->sn,
             'command' => 'DATA QUERY USERINFO',
@@ -31,6 +35,10 @@ class ZkDeviceController extends \Illuminate\Routing\Controller
 
     public function syncBiodata(ZkDevice $device): RedirectResponse
     {
+        if ($device->hasWaitingCommand('DATA QUERY BIODATA')) {
+            return back()->with('success', 'Biodata sync is already queued.');
+        }
+
         ZkCommand::create([
             'device_sn' => $device->sn,
             'command' => 'DATA QUERY BIODATA',
@@ -42,6 +50,10 @@ class ZkDeviceController extends \Illuminate\Routing\Controller
 
     public function syncAttendance(ZkDevice $device): RedirectResponse
     {
+        if ($device->hasWaitingCommand('DATA QUERY ATTLOG')) {
+            return back()->with('success', 'Attendance sync is already queued.');
+        }
+
         $start = $device->last_attendance_sync_at
             ? $device->last_attendance_sync_at->copy()->subMinutes(5)
             : now()->startOfDay();

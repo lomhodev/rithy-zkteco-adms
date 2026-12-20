@@ -30,6 +30,22 @@ class ZkDevice extends Model
     ];
 
     /**
+     * Whether a command starting with the given text is still queued or awaiting a reply.
+     */
+    public function hasWaitingCommand(string $command): bool
+    {
+        return ZkCommand::where('device_sn', $this->sn)
+            ->where('command', 'like', $command.'%')
+            ->where(fn ($query) => $query
+                ->where('status', 'pending')
+                // An older unanswered command counts as lost, even if the scheduler is not running.
+                ->orWhere(fn ($query) => $query
+                    ->where('status', 'sent')
+                    ->where('sent_at', '>=', now()->subMinutes(5))))
+            ->exists();
+    }
+
+    /**
      * Mark devices that have stopped contacting the server as offline.
      */
     public static function markStaleOffline(): int

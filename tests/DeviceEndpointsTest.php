@@ -68,6 +68,13 @@ class DeviceEndpointsTest extends TestCase
         $this->assertSame('2', ZkBiodata::sole()->pin);
     }
 
+    public function test_upload_without_a_serial_number_is_rejected(): void
+    {
+        $this->upload('ATTLOG', "1\t2026-12-20 08:00:00\t0\t1", '')->assertStatus(400);
+
+        $this->assertSame(0, ZkAttendance::count());
+    }
+
     public function test_names_that_are_not_utf8_are_converted(): void
     {
         // PIN 5 is GBK, PIN 6 is valid UTF-8 (Khmer), PIN 7 ends in a stray byte.

@@ -21,7 +21,7 @@ abstract class TestCase extends BaseTestCase
     protected function defineEnvironment($app): void
     {
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
-        $app['config']->set('database.default', 'testing');
+        $app['config']->set('database.default', getenv('TEST_DB_CONNECTION') ?: 'testing');
     }
 
     protected function connectDevice(string $sn = 'A1'): ZkDevice

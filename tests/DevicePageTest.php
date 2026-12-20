@@ -5,6 +5,7 @@ namespace Rithy\ZktecoAdms\Tests;
 use Illuminate\Support\Facades\Route;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Rithy\ZktecoAdms\Models\ZkAttendance;
 use Rithy\ZktecoAdms\Models\ZkCommand;
 
@@ -34,6 +35,28 @@ class DevicePageTest extends TestCase
 
         // Queuing again reads the recorded time back.
         $this->post("/zk-devices/{$device->id}/sync-{$kind}")->assertRedirect();
+        $this->assertSame(2, ZkCommand::count());
+    }
+
+    #[TestWith(['users'])]
+    #[TestWith(['attendance'])]
+    #[TestWith(['biodata'])]
+    public function test_sync_button_does_not_queue_duplicates(string $kind): void
+    {
+        $this->travelTo('2026-12-20 10:00:00');
+        $device = $this->connectDevice();
+        $this->login();
+        $click = fn () => $this->post("/zk-devices/{$device->id}/sync-{$kind}")->assertRedirect();
+
+        $click();
+        $click();
+        $this->poll();
+        $click();
+        $this->assertSame(1, ZkCommand::count());
+
+        // Never answered, so it must not block the button forever.
+        $this->travelTo('2026-12-20 10:06:00');
+        $click();
         $this->assertSame(2, ZkCommand::count());
     }
 

@@ -22,13 +22,8 @@ class SyncZktecoAttendanceCommand extends Command
         ZkDevice::markStaleOffline();
 
         foreach (ZkDevice::where('online', true)->get() as $device) {
-            $alreadyQueued = ZkCommand::where('device_sn', $device->sn)
-                ->whereIn('status', ['pending', 'sent'])
-                ->where('command', 'like', 'DATA QUERY ATTLOG%')
-                ->exists();
-
             // The next sync starts from the last successful one, so nothing is missed.
-            if ($alreadyQueued) {
+            if ($device->hasWaitingCommand('DATA QUERY ATTLOG')) {
                 continue;
             }
 
