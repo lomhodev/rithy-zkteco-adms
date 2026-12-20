@@ -5,7 +5,9 @@ namespace Rithy\ZktecoAdms\Http\Controllers;
 use Rithy\ZktecoAdms\Models\ZkCommand;
 use Rithy\ZktecoAdms\Models\ZkDevice;
 use Rithy\ZktecoAdms\Services\ZkRecordService;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 class IclockController extends \Illuminate\Routing\Controller
@@ -50,7 +52,7 @@ class IclockController extends \Illuminate\Routing\Controller
     {
         $sn = (string) ($request->query('SN') ?? $request->input('SN') ?? '');
         $table = strtoupper((string) $request->query('table'));
-        $body = trim($request->getContent());
+        $body = $zkRecordService->toUtf8(trim($request->getContent()));
 
         if (app()->environment(['local', 'development']) && config('app.debug')) {
             Log::info('Receive Records', [
@@ -117,9 +119,9 @@ class IclockController extends \Illuminate\Routing\Controller
             ->header('Content-Type', 'text/plain');
     }
 
-    public function deviceCmd(Request $request)
+    public function deviceCmd(Request $request, ZkRecordService $zkRecordService)
     {
-        $body = trim($request->getContent());
+        $body = $zkRecordService->toUtf8(trim($request->getContent()));
         if (app()->environment(['local', 'development']) && config('app.debug')) {
             Log::info('ZKTeco devicecmd called', [
                 'method' => $request->method(),
@@ -205,6 +207,17 @@ class IclockController extends \Illuminate\Routing\Controller
                 continue;
             }
 
+            // Skip only the bad line: failing the request would make the device
+            // resend the whole batch and never get past it.
+            if (! $this->isValidPunchTime($parts[1])) {
+                Log::warning('Invalid ATTLOG line skipped', [
+                    'sn' => $sn,
+                    'line' => $line,
+                ]);
+
+                continue;
+            }
+
             $zkRecordService->storeAttendance([
                 'device_sn' => $sn,
                 'pin' => $parts[0],
@@ -213,6 +226,20 @@ class IclockController extends \Illuminate\Routing\Controller
                 'punch_state' => $parts[3] ?? null,
                 'raw' => $line,
             ]);
+        }
+    }
+
+    private function isValidPunchTime(string $value): bool
+    {
+        if (trim($value) === '') {
+            return false;
+        }
+
+        try {
+            // Rejects "0000-00-00 00:00:00", which parses but cannot be stored.
+            return Carbon::parse($value)->year >= 1970;
+        } catch (InvalidFormatException) {
+            return false;
         }
     }
 
@@ -276,10 +303,14 @@ class IclockController extends \Illuminate\Routing\Controller
             $data = $this->parseBiodataLine($line);
 
             foreach (['Pin', 'Type', 'Index', 'Tmp'] as $key) {
-                if (! array_key_exists($key, $data) || $data[$key] === '') {
+                if (
+                    ! array_key_exists($key, $data) ||
+                    $data[$key] === '' ||
+                    (in_array($key, ['Type', 'Index'], true) && ! is_numeric($data[$key]))
+                ) {
                     if (app()->environment(['local', 'development']) && config('app.debug')) {
                         Log::warning('Invalid BIODATA skipped', [
-                            'missing' => $key,
+                            'invalid' => $key,
                             'line' => $line,
                             'parsed' => $data,
                         ]);

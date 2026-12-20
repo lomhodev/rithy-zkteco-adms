@@ -20,6 +20,12 @@ class ZkRecordService
             return null;
         }
 
+        array_walk_recursive($payload, function (&$value) {
+            if (is_string($value)) {
+                $value = $this->toUtf8($value);
+            }
+        });
+
         return ZkDevice::updateOrCreate(
             ['sn' => $serialNumber],
             $this->filterNullValues([
@@ -28,6 +34,25 @@ class ZkRecordService
                 'last_seen_at' => now(),
                 'last_payload' => $payload !== [] ? $payload : null,
             ])
+        );
+    }
+
+    /**
+     * Convert device text to UTF-8, leaving text that is already valid untouched.
+     */
+    public function toUtf8(string $text): string
+    {
+        if (mb_check_encoding($text, 'UTF-8')) {
+            return $text;
+        }
+
+        // Convert field by field so one bad value cannot alter its neighbours or the separators.
+        return preg_replace_callback(
+            '/[^\t\r\n]++/',
+            static fn (array $match) => mb_check_encoding($match[0], 'UTF-8')
+                ? $match[0]
+                : mb_convert_encoding($match[0], 'UTF-8', config('zkteco-adms.fallback_encoding') ?: 'GB18030'),
+            $text
         );
     }
 

@@ -19,7 +19,7 @@ This package is extracted from a real-world production attendance system and pre
 - 🔄 Command Response Tracking
 - ⏱ Automatic Attendance Synchronization
 - 🏭 Multi-device Support
-- ⚡ Laravel 11 & Laravel 12 Compatible
+- ⚡ Laravel 11, 12 & 13 Compatible
 
 ---
 
@@ -163,8 +163,12 @@ return [
 
     ],
 
+    'fallback_encoding' => 'GB18030',
+
 ];
 ```
+
+`fallback_encoding` is used only for device text that is not valid UTF-8, such as user names on devices with older firmware. The default suits Chinese devices. For another language, set `ZKTECO_ADMS_FALLBACK_ENCODING` in `.env` to an encoding PHP's mbstring supports, for example `Windows-1252`.
 
 ---
 
