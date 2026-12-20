@@ -128,15 +128,25 @@ class IclockController extends \Illuminate\Routing\Controller
                 'body' => $body,
                 'all' => $request->all(),
             ]);
-        }   
+        }
 
+        // A device may report several command results in one request, one per line.
+        foreach (preg_split('/[\r\n]+(?=ID=)/', $body) as $result) {
+            $this->storeCommandResult(trim($result));
+        }
+
+        return response("OK\r\n", 200)
+            ->header('Content-Type', 'text/plain');
+    }
+
+    private function storeCommandResult(string $body): void
+    {
         parse_str($body, $data);
 
         $commandId = $data['ID'] ?? null;
 
         if (! $commandId) {
-            return response("OK\r\n", 200)
-                ->header('Content-Type', 'text/plain');
+            return;
         }
 
         $command = ZkCommand::find($commandId);
@@ -149,8 +159,7 @@ class IclockController extends \Illuminate\Routing\Controller
                 ]);
             }
 
-            return response("OK\r\n", 200)
-                ->header('Content-Type', 'text/plain');
+            return;
         }
 
         $success = ($data['Return'] ?? null) === '0';
@@ -170,7 +179,8 @@ class IclockController extends \Illuminate\Routing\Controller
                 }
 
                 if (str_contains($command->command, 'DATA QUERY ATTLOG')) {
-                    $device->update(['last_attendance_sync_at' => now()]);
+                    // The query only covers punches up to when it was queued, not completed.
+                    $device->update(['last_attendance_sync_at' => $command->created_at]);
                 }
 
                 if (str_contains($command->command, 'DATA QUERY BIODATA')) {
@@ -178,11 +188,7 @@ class IclockController extends \Illuminate\Routing\Controller
                 }
             }
         }
-
-        return response("OK\r\n", 200)
-            ->header('Content-Type', 'text/plain');
     }
-
 
     private function storeAttendanceLines(string $body, string $sn, ZkRecordService $zkRecordService): void
     {

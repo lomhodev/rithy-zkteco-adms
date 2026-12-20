@@ -13,7 +13,7 @@ class ZkDeviceController extends \Illuminate\Routing\Controller
     {
         $devices = ZkDevice::latest()->get();
 
-        return view('zk-devices.index', compact('devices'));
+        return view('zkteco-adms::zk-devices.index', compact('devices'));
     }
 
     public function syncUsers(ZkDevice $device): RedirectResponse
