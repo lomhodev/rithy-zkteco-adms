@@ -9,6 +9,9 @@ return [
         'admin_middleware' => ['web', 'auth'],
     ],
 
+    // Minutes without contact before a device is marked offline. Devices normally poll every 30 seconds.
+    'offline_after_minutes' => env('ZKTECO_ADMS_OFFLINE_AFTER_MINUTES', 5),
+
     // Encoding assumed for device text that is not valid UTF-8, such as user names.
     'fallback_encoding' => env('ZKTECO_ADMS_FALLBACK_ENCODING', 'GB18030'),
 ];

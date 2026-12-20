@@ -170,12 +170,16 @@ return [
 
     ],
 
+    'offline_after_minutes' => 5,
+
     'fallback_encoding' => 'GB18030',
 
 ];
 ```
 
 `admin_middleware` protects the `/zk-devices` page. It requires a logged-in user by default, so your application needs a `login` route to send guests to. Any logged-in user can open the page; add your own middleware, such as `can:manage-devices`, to limit it further. Do not add `auth` to `middleware`, because devices cannot log in.
+
+`offline_after_minutes` is how long a device can go without contacting the server before it is marked offline. This is updated by `zkteco:sync-attendance` and whenever `/zk-devices` is opened. Attendance syncs are not queued for offline devices; they resume from the last successful sync once the device reconnects.
 
 `fallback_encoding` is used only for device text that is not valid UTF-8, such as user names on devices with older firmware. The default suits Chinese devices. For another language, set `ZKTECO_ADMS_FALLBACK_ENCODING` in `.env` to an encoding PHP's mbstring supports, for example `Windows-1252`.
 

@@ -28,4 +28,19 @@ class ZkDevice extends Model
         'last_attendance_sync_at',
         'last_biodata_sync_at',
     ];
+
+    /**
+     * Mark devices that have stopped contacting the server as offline.
+     */
+    public static function markStaleOffline(): int
+    {
+        $minutes = max(1, (int) config('zkteco-adms.offline_after_minutes', 5));
+
+        return static::query()
+            ->where('online', true)
+            ->where(fn ($query) => $query
+                ->whereNull('last_seen_at')
+                ->orWhere('last_seen_at', '<', now()->subMinutes($minutes)))
+            ->update(['online' => false]);
+    }
 }

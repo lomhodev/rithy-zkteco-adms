@@ -11,6 +11,8 @@ class ZkDeviceController extends \Illuminate\Routing\Controller
 {
     public function index(): View
     {
+        ZkDevice::markStaleOffline();
+
         $devices = ZkDevice::latest()->get();
 
         return view('zkteco-adms::zk-devices.index', compact('devices'));
