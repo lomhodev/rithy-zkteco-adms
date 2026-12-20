@@ -340,6 +340,17 @@ php artisan queue:restart
 
 ---
 
+# Testing
+
+```
+composer update
+composer test
+```
+
+The tests simulate devices against an in-memory SQLite database, so PHP needs the `pdo_sqlite` extension.
+
+---
+
 # Contributing
 
 Contributions are welcome.
