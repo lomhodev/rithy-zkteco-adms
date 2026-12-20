@@ -48,5 +48,9 @@ class ZktecoAdmsServiceProvider extends ServiceProvider
 
         Route::middleware(config('zkteco-adms.routes.middleware', ['web']))
             ->group(__DIR__.'/../routes/web.php');
+
+        // Config published before this key existed lacks it, so default to requiring a login.
+        Route::middleware(config('zkteco-adms.routes.admin_middleware', ['web', 'auth']))
+            ->group(__DIR__.'/../routes/devices.php');
     }
 }

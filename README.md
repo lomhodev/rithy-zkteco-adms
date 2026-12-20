@@ -157,8 +157,15 @@ return [
 
         'enabled' => true,
 
+        // Device endpoints (/iclock/*)
         'middleware' => [
             'web',
+        ],
+
+        // Admin page (/zk-devices)
+        'admin_middleware' => [
+            'web',
+            'auth',
         ],
 
     ],
@@ -167,6 +174,8 @@ return [
 
 ];
 ```
+
+`admin_middleware` protects the `/zk-devices` page. It requires a logged-in user by default, so your application needs a `login` route to send guests to. Any logged-in user can open the page; add your own middleware, such as `can:manage-devices`, to limit it further. Do not add `auth` to `middleware`, because devices cannot log in.
 
 `fallback_encoding` is used only for device text that is not valid UTF-8, such as user names on devices with older firmware. The default suits Chinese devices. For another language, set `ZKTECO_ADMS_FALLBACK_ENCODING` in `.env` to an encoding PHP's mbstring supports, for example `Windows-1252`.
 
